@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>{{ current_pelada.name }} — Pelada PES</title>
+  <title>{{ current_pelada.name if current_pelada else 'Nenhuma pelada ativa' }} — Pelada PES</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 </head>
@@ -13,18 +13,20 @@
     <header class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-slate-800 pb-4">
       <div class="min-w-0">
         <h1 class="text-xl sm:text-2xl font-bold tracking-tight text-emerald-400 truncate">
-          {{ current_pelada.name }}
+          {{ current_pelada.name if current_pelada else 'Nenhuma pelada ativa' }}
         </h1>
         <p class="text-xs sm:text-sm text-slate-400">
-          Avaliação entre jogadores, radar de valências e sorteio equilibrado
+          Selecione sua pelada para gerenciar elenco, votação, radar e sorteio
         </p>
       </div>
-      <a
-        href="{{ url_for('votar', pelada_id=current_pelada.id) }}"
-        class="w-full sm:w-auto text-center bg-emerald-500 hover:bg-emerald-400 active:bg-emerald-300 text-slate-950 font-semibold px-4 py-2.5 sm:py-2 rounded-xl sm:rounded-lg text-sm shrink-0"
-      >
-        Ir para Votação
-      </a>
+      {% if current_pelada %}
+        <a
+          href="{{ url_for('votar', pelada_id=current_pelada.id) }}"
+          class="w-full sm:w-auto text-center bg-emerald-500 hover:bg-emerald-400 active:bg-emerald-300 text-slate-950 font-semibold px-4 py-2.5 sm:py-2 rounded-xl sm:rounded-lg text-sm shrink-0"
+        >
+          Ir para Votação
+        </a>
+      {% endif %}
     </header>
 
     <!-- Seletor e criação de peladas -->
@@ -36,8 +38,9 @@
           onchange="this.form.submit()"
           class="w-full bg-slate-950 border border-slate-700 rounded-xl sm:rounded-lg px-3 py-2.5 sm:py-2 text-sm"
         >
+          <option value="" {{ 'selected' if not current_pelada else '' }}>-- Nenhuma pelada ativa --</option>
           {% for pel in peladas %}
-            <option value="{{ pel.id }}" {{ 'selected' if pel.id == current_pelada.id else '' }}>{{ pel.name }}</option>
+            <option value="{{ pel.id }}" {{ 'selected' if current_pelada and pel.id == current_pelada.id else '' }}>{{ pel.name }}</option>
           {% endfor %}
         </select>
       </form>
@@ -63,55 +66,110 @@
       </form>
     </section>
 
-    <!-- Painel de Edição -->
-    {% if player_to_edit %}
-      <section class="bg-slate-900 border border-amber-500/40 rounded-xl p-4 sm:p-5 space-y-4">
-        <div class="flex items-center justify-between gap-2">
-          <h2 class="font-semibold text-base sm:text-lg text-amber-300">
-            Editando: {{ player_to_edit.name }}
-          </h2>
-          <a href="{{ url_for('index', pelada_id=current_pelada.id) }}" class="text-xs text-slate-400 hover:text-white px-2 py-1">
-            Cancelar
-          </a>
-        </div>
-
-        <form method="post" class="space-y-4">
-          <input type="hidden" name="action" value="edit_player" />
-          <input type="hidden" name="pelada_id" value="{{ current_pelada.id }}" />
-          <input type="hidden" name="player_id" value="{{ player_to_edit.id }}" />
-
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
-            <div>
-              <label class="block text-xs text-slate-400 mb-1">Nome / Apelido</label>
-              <input
-                type="text"
-                name="name"
-                value="{{ player_to_edit.name }}"
-                required
-                class="w-full bg-slate-950 border border-slate-700 rounded-xl sm:rounded-lg px-3 py-2 text-sm"
-              />
-            </div>
-            <div>
-              <label class="block text-xs text-slate-400 mb-1">Posição</label>
-              <select name="position" class="w-full bg-slate-950 border border-slate-700 rounded-xl sm:rounded-lg px-3 py-2 text-sm">
-                {% for pos in posicoes %}
-                  <option value="{{ pos }}" {{ 'selected' if player_to_edit.position == pos else '' }}>{{ pos }}</option>
-                {% endfor %}
-              </select>
-            </div>
+    {% if current_pelada %}
+      <!-- Painel de Edição -->
+      {% if player_to_edit %}
+        <section class="bg-slate-900 border border-amber-500/40 rounded-xl p-4 sm:p-5 space-y-4">
+          <div class="flex items-center justify-between gap-2">
+            <h2 class="font-semibold text-base sm:text-lg text-amber-300">
+              Editando: {{ player_to_edit.name }}
+            </h2>
+            <a href="{{ url_for('index', pelada_id=current_pelada.id) }}" class="text-xs text-slate-400 hover:text-white px-2 py-1">
+              Cancelar
+            </a>
           </div>
 
-          <div class="grid grid-cols-2 sm:grid-cols-5 gap-2.5 sm:gap-3">
+          <form method="post" class="space-y-4">
+            <input type="hidden" name="action" value="edit_player" />
+            <input type="hidden" name="pelada_id" value="{{ current_pelada.id }}" />
+            <input type="hidden" name="player_id" value="{{ player_to_edit.id }}" />
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
+              <div>
+                <label class="block text-xs text-slate-400 mb-1">Nome / Apelido</label>
+                <input
+                  type="text"
+                  name="name"
+                  value="{{ player_to_edit.name }}"
+                  required
+                  class="w-full bg-slate-950 border border-slate-700 rounded-xl sm:rounded-lg px-3 py-2 text-sm"
+                />
+              </div>
+              <div>
+                <label class="block text-xs text-slate-400 mb-1">Posição</label>
+                <select name="position" class="w-full bg-slate-950 border border-slate-700 rounded-xl sm:rounded-lg px-3 py-2 text-sm">
+                  {% for pos in posicoes %}
+                    <option value="{{ pos }}" {{ 'selected' if player_to_edit.position == pos else '' }}>{{ pos }}</option>
+                  {% endfor %}
+                </select>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-2 sm:grid-cols-5 gap-2.5 sm:gap-3">
+              {% for attr in valencias %}
+                <div>
+                  <label class="block text-xs text-slate-400 mb-1">{{ labels_valencias_map[attr] }}</label>
+                  <input
+                    type="number"
+                    step="0.5"
+                    min="1"
+                    max="5"
+                    name="{{ attr }}"
+                    value="{{ player_to_edit.attrs[attr] }}"
+                    class="w-full bg-slate-950 border border-slate-700 rounded-xl sm:rounded-lg px-3 py-2 sm:py-1.5 text-sm"
+                  />
+                </div>
+              {% endfor %}
+            </div>
+
+            <button
+              type="submit"
+              class="w-full sm:w-auto bg-amber-400 hover:bg-amber-300 text-slate-950 font-semibold px-5 py-2.5 sm:py-2 rounded-xl sm:rounded-lg text-sm"
+            >
+              Salvar Alterações
+            </button>
+          </form>
+        </section>
+      {% endif %}
+
+      <!-- Cadastro com 5 Valências + Lista de Elenco -->
+      <section class="grid grid-cols-1 lg:grid-cols-3 gap-5 sm:gap-6">
+        <form method="post" class="bg-slate-900 border border-slate-800 rounded-xl p-4 sm:p-5 space-y-4">
+          <input type="hidden" name="action" value="add_player" />
+          <input type="hidden" name="pelada_id" value="{{ current_pelada.id }}" />
+          <h2 class="font-semibold text-base sm:text-lg">Adicionar Jogador</h2>
+
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Nome / Apelido</label>
+            <input
+              type="text"
+              name="name"
+              required
+              placeholder="Ex: Lucas"
+              class="w-full bg-slate-950 border border-slate-700 rounded-xl sm:rounded-lg px-3 py-2.5 sm:py-2 text-sm"
+            />
+          </div>
+
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Posição</label>
+            <select name="position" class="w-full bg-slate-950 border border-slate-700 rounded-xl sm:rounded-lg px-3 py-2.5 sm:py-2 text-sm">
+              {% for pos in posicoes %}
+                <option value="{{ pos }}">{{ pos }}</option>
+              {% endfor %}
+            </select>
+          </div>
+
+          <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-2 gap-2.5 sm:gap-3">
             {% for attr in valencias %}
               <div>
-                <label class="block text-xs text-slate-400 mb-1">{{ labels_valencias_map[attr] }}</label>
+                <label class="block text-xs text-slate-400 mb-1">{{ labels_valencias_map[attr] }} (1–5)</label>
                 <input
                   type="number"
                   step="0.5"
                   min="1"
                   max="5"
                   name="{{ attr }}"
-                  value="{{ player_to_edit.attrs[attr] }}"
+                  value="2.0"
                   class="w-full bg-slate-950 border border-slate-700 rounded-xl sm:rounded-lg px-3 py-2 sm:py-1.5 text-sm"
                 />
               </div>
@@ -120,205 +178,151 @@
 
           <button
             type="submit"
-            class="w-full sm:w-auto bg-amber-400 hover:bg-amber-300 text-slate-950 font-semibold px-5 py-2.5 sm:py-2 rounded-xl sm:rounded-lg text-sm"
+            class="w-full bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold py-2.5 sm:py-2 rounded-xl sm:rounded-lg text-sm"
           >
-            Salvar Alterações
+            Salvar Jogador
           </button>
         </form>
-      </section>
-    {% endif %}
 
-    <!-- Cadastro com 5 Valências + Lista de Elenco -->
-    <section class="grid grid-cols-1 lg:grid-cols-3 gap-5 sm:gap-6">
-      <form method="post" class="bg-slate-900 border border-slate-800 rounded-xl p-4 sm:p-5 space-y-4">
-        <input type="hidden" name="action" value="add_player" />
-        <input type="hidden" name="pelada_id" value="{{ current_pelada.id }}" />
-        <h2 class="font-semibold text-base sm:text-lg">Adicionar Jogador</h2>
+        <div class="lg:col-span-2 bg-slate-900 border border-slate-800 rounded-xl p-4 sm:p-5 space-y-4">
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1">
+            <h2 class="font-semibold text-base sm:text-lg">Elenco & Presença no Dia</h2>
+            <span class="text-xs text-slate-400">Toque para alternar presença sem recarregar</span>
+          </div>
 
-        <div>
-          <label class="block text-xs text-slate-400 mb-1">Nome / Apelido</label>
-          <input
-            type="text"
-            name="name"
-            required
-            placeholder="Ex: Lucas"
-            class="w-full bg-slate-950 border border-slate-700 rounded-xl sm:rounded-lg px-3 py-2.5 sm:py-2 text-sm"
-          />
-        </div>
+          <div class="divide-y divide-slate-800">
+            {% for p in players %}
+              <div class="py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5">
+                <div class="flex flex-wrap items-center gap-1.5 min-w-0">
+                  <span class="font-medium text-sm sm:text-base break-words">{{ p.name }}</span>
+                  <span class="text-xs px-2 py-0.5 rounded bg-slate-800 text-slate-300">{{ p.position }}</span>
+                  <span class="text-xs text-slate-400">({{ p.vote_count }} voto(s))</span>
+                  <span class="text-xs sm:text-sm font-bold text-emerald-400 ml-auto sm:ml-2">OVR {{ "%.2f"|format(p.overall) }}</span>
+                </div>
 
-        <div>
-          <label class="block text-xs text-slate-400 mb-1">Posição</label>
-          <select name="position" class="w-full bg-slate-950 border border-slate-700 rounded-xl sm:rounded-lg px-3 py-2.5 sm:py-2 text-sm">
-            {% for pos in posicoes %}
-              <option value="{{ pos }}">{{ pos }}</option>
-            {% endfor %}
-          </select>
-        </div>
-
-        <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-2 gap-2.5 sm:gap-3">
-          {% for attr in valencias %}
-            <div>
-              <label class="block text-xs text-slate-400 mb-1">{{ labels_valencias_map[attr] }} (1–5)</label>
-              <input
-                type="number"
-                step="0.5"
-                min="1"
-                max="5"
-                name="{{ attr }}"
-                value="3.0"
-                class="w-full bg-slate-950 border border-slate-700 rounded-xl sm:rounded-lg px-3 py-2 sm:py-1.5 text-sm"
-              />
-            </div>
-          {% endfor %}
-        </div>
-
-        <button
-          type="submit"
-          class="w-full bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold py-2.5 sm:py-2 rounded-xl sm:rounded-lg text-sm"
-        >
-          Salvar Jogador
-        </button>
-      </form>
-
-      <div class="lg:col-span-2 bg-slate-900 border border-slate-800 rounded-xl p-4 sm:p-5 space-y-4">
-        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1">
-          <h2 class="font-semibold text-base sm:text-lg">Elenco & Presença no Dia</h2>
-          <span class="text-xs text-slate-400">Presença, edição ou exclusão</span>
-        </div>
-
-        <div class="divide-y divide-slate-800">
-          {% for p in players %}
-            <div class="py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5">
-              <div class="flex flex-wrap items-center gap-1.5 min-w-0">
-                <span class="font-medium text-sm sm:text-base break-words">{{ p.name }}</span>
-                <span class="text-xs px-2 py-0.5 rounded bg-slate-800 text-slate-300">{{ p.position }}</span>
-                <span class="text-xs text-slate-400">({{ p.vote_count }} voto(s))</span>
-                <span class="text-xs sm:text-sm font-bold text-emerald-400 ml-auto sm:ml-2">OVR {{ "%.2f"|format(p.overall) }}</span>
-              </div>
-
-              <div class="grid grid-cols-3 sm:flex sm:items-center gap-2 shrink-0">
-                <form method="post" class="w-full sm:w-auto">
-                  <input type="hidden" name="action" value="toggle_active" />
-                  <input type="hidden" name="pelada_id" value="{{ current_pelada.id }}" />
-                  <input type="hidden" name="player_id" value="{{ p.id }}" />
+                <div class="grid grid-cols-3 sm:flex sm:items-center gap-2 shrink-0">
                   <button
-                    type="submit"
-                    class="w-full text-xs px-2.5 py-2 sm:py-1 rounded-lg sm:rounded-full font-medium {{ 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40' if p.active else 'bg-slate-800 text-slate-400' }}"
+                    type="button"
+                    id="btn-presence-{{ p.id }}"
+                    onclick="togglePresence({{ p.id }})"
+                    class="w-full text-xs px-2.5 py-2 sm:py-1 rounded-lg sm:rounded-full font-medium transition {{ 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40' if p.active else 'bg-slate-800 text-slate-400 border border-slate-700' }}"
                   >
                     {{ 'Confirmado' if p.active else 'Ausente' }}
                   </button>
-                </form>
 
-                <a
-                  href="{{ url_for('index', pelada_id=current_pelada.id, edit_id=p.id, num_teams=num_teams, players_per_team=players_per_team, variant=variant) }}"
-                  class="w-full sm:w-auto text-center text-xs px-2.5 py-2 sm:py-1 rounded-lg sm:rounded bg-slate-800 hover:bg-slate-700 text-amber-300"
-                >
-                  Editar
-                </a>
-
-                <form method="post" onsubmit="return confirm('Excluir {{ p.name }} desta pelada?');" class="w-full sm:w-auto">
-                  <input type="hidden" name="action" value="delete_player" />
-                  <input type="hidden" name="pelada_id" value="{{ current_pelada.id }}" />
-                  <input type="hidden" name="player_id" value="{{ p.id }}" />
-                  <button
-                    type="submit"
-                    class="w-full text-xs px-2.5 py-2 sm:py-1 rounded-lg sm:rounded bg-rose-950/70 hover:bg-rose-900 text-rose-300 border border-rose-800/50"
+                  <a
+                    href="{{ url_for('index', pelada_id=current_pelada.id, edit_id=p.id, num_teams=num_teams, players_per_team=players_per_team, variant=variant) }}"
+                    class="w-full sm:w-auto text-center text-xs px-2.5 py-2 sm:py-1 rounded-lg sm:rounded bg-slate-800 hover:bg-slate-700 text-amber-300"
                   >
-                    Excluir
-                  </button>
-                </form>
+                    Editar
+                  </a>
+
+                  <form method="post" onsubmit="return confirm('Excluir {{ p.name }} desta pelada?');" class="w-full sm:w-auto">
+                    <input type="hidden" name="action" value="delete_player" />
+                    <input type="hidden" name="pelada_id" value="{{ current_pelada.id }}" />
+                    <input type="hidden" name="player_id" value="{{ p.id }}" />
+                    <button
+                      type="submit"
+                      class="w-full text-xs px-2.5 py-2 sm:py-1 rounded-lg sm:rounded bg-rose-950/70 hover:bg-rose-900 text-rose-300 border border-rose-800/50"
+                    >
+                      Excluir
+                    </button>
+                  </form>
+                </div>
               </div>
+            {% else %}
+              <p class="text-sm text-slate-400 py-4">Nenhum jogador cadastrado nesta pelada ainda.</p>
+            {% endfor %}
+          </div>
+        </div>
+      </section>
+
+      <!-- Sorteio Equilibrado -->
+      <section class="bg-slate-900 border border-slate-800 rounded-xl p-4 sm:p-5 space-y-4">
+        <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+          <div>
+            <h2 class="font-semibold text-base sm:text-lg">Sorteio Equilibrado</h2>
+            <p class="text-xs text-slate-400">
+              Diferença entre somas: <strong id="sorteio-diff" class="text-emerald-400">{{ "%.2f"|format(diff) }}</strong>
+              {% if players_per_team > 0 %}
+                · Limite: <strong class="text-slate-200">{{ players_per_team }}/time</strong>
+              {% else %}
+                · <strong class="text-slate-200">Livre</strong>
+              {% endif %}
+            </p>
+          </div>
+
+          <div class="flex flex-col sm:flex-row sm:items-center gap-2.5 sm:gap-3">
+            <form method="get" class="grid grid-cols-2 sm:flex sm:items-center gap-2">
+              <input type="hidden" name="pelada_id" value="{{ current_pelada.id }}" />
+              <input type="hidden" name="variant" value="{{ variant }}" />
+
+              <div class="flex items-center justify-between sm:justify-start gap-1.5 bg-slate-950/60 sm:bg-transparent px-2.5 py-1.5 sm:p-0 rounded-lg border border-slate-800 sm:border-0">
+                <label class="text-xs text-slate-400">Times:</label>
+                <select name="num_teams" onchange="this.form.submit()" class="bg-slate-950 border border-slate-700 rounded-lg px-2 py-1 text-xs sm:text-sm">
+                  {% for n in [2, 3, 4] %}
+                    <option value="{{ n }}" {{ 'selected' if num_teams == n else '' }}>{{ n }} times</option>
+                  {% endfor %}
+                </select>
+              </div>
+
+              <div class="flex items-center justify-between sm:justify-start gap-1.5 bg-slate-950/60 sm:bg-transparent px-2.5 py-1.5 sm:p-0 rounded-lg border border-slate-800 sm:border-0">
+                <label class="text-xs text-slate-400">Jog./time:</label>
+                <select name="players_per_team" onchange="this.form.submit()" class="bg-slate-950 border border-slate-700 rounded-lg px-2 py-1 text-xs sm:text-sm">
+                  <option value="0" {{ 'selected' if players_per_team == 0 else '' }}>Livre</option>
+                  {% for k in [5, 6, 7, 8, 11] %}
+                    <option value="{{ k }}" {{ 'selected' if players_per_team == k else '' }}>{{ k }} jog.</option>
+                  {% endfor %}
+                </select>
+              </div>
+            </form>
+
+            <a
+              href="{{ url_for('index', pelada_id=current_pelada.id, num_teams=num_teams, players_per_team=players_per_team, variant=variant + 1) }}"
+              class="w-full sm:w-auto text-center bg-slate-800 hover:bg-slate-700 text-emerald-300 border border-slate-700 font-medium px-3 py-2 sm:py-1.5 rounded-xl sm:rounded-lg text-xs shrink-0"
+            >
+              Nova variação (#{{ variant + 1 }})
+            </a>
+          </div>
+        </div>
+
+        <div id="teams-container">
+          {% if teams %}
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-{{ num_teams }} gap-3.5 sm:gap-4">
+              {% for team in teams %}
+                <div class="bg-slate-950 border border-slate-800 rounded-xl p-4 space-y-3">
+                  <div class="flex items-center justify-between border-b border-slate-800 pb-2">
+                    <h3 class="font-bold text-emerald-400 text-sm sm:text-base">
+                      {{ team.name }} <span class="text-xs font-normal text-slate-400">({{ team.players|length }})</span>
+                    </h3>
+                    <span class="text-xs text-slate-400">Média: <strong class="text-white">{{ "%.2f"|format(team.avg) }}</strong></span>
+                  </div>
+                  <ul class="space-y-2 text-xs sm:text-sm">
+                    {% for pl in team.players %}
+                      <li class="flex items-center justify-between gap-2">
+                        <span class="truncate">{{ pl.name }} <span class="text-xs text-slate-500">({{ pl.position }})</span></span>
+                        <span class="font-semibold text-slate-200 shrink-0">{{ "%.2f"|format(pl.overall) }}</span>
+                      </li>
+                    {% endfor %}
+                  </ul>
+                </div>
+              {% endfor %}
             </div>
           {% else %}
-            <p class="text-sm text-slate-400 py-4">Nenhum jogador cadastrado nesta pelada ainda.</p>
-          {% endfor %}
-        </div>
-      </div>
-    </section>
-
-    <!-- Sorteio Equilibrado -->
-    <section class="bg-slate-900 border border-slate-800 rounded-xl p-4 sm:p-5 space-y-4">
-      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
-        <div>
-          <h2 class="font-semibold text-base sm:text-lg">Sorteio Equilibrado</h2>
-          <p class="text-xs text-slate-400">
-            Diferença entre somas: <strong class="text-emerald-400">{{ "%.2f"|format(diff) }}</strong>
-            {% if players_per_team > 0 %}
-              · Limite: <strong class="text-slate-200">{{ players_per_team }}/time</strong>
-            {% else %}
-              · <strong class="text-slate-200">Livre</strong>
-            {% endif %}
-          </p>
+            <p class="text-sm text-slate-400">Adicione ao menos {{ num_teams }} jogadores confirmados para sortear.</p>
+          {% endif %}
         </div>
 
-        <div class="flex flex-col sm:flex-row sm:items-center gap-2.5 sm:gap-3">
-          <form method="get" class="grid grid-cols-2 sm:flex sm:items-center gap-2">
-            <input type="hidden" name="pelada_id" value="{{ current_pelada.id }}" />
-            <input type="hidden" name="variant" value="{{ variant }}" />
-
-            <div class="flex items-center justify-between sm:justify-start gap-1.5 bg-slate-950/60 sm:bg-transparent px-2.5 py-1.5 sm:p-0 rounded-lg border border-slate-800 sm:border-0">
-              <label class="text-xs text-slate-400">Times:</label>
-              <select name="num_teams" onchange="this.form.submit()" class="bg-slate-950 border border-slate-700 rounded-lg px-2 py-1 text-xs sm:text-sm">
-                {% for n in [2, 3, 4] %}
-                  <option value="{{ n }}" {{ 'selected' if num_teams == n else '' }}>{{ n }} times</option>
-                {% endfor %}
-              </select>
+        <div id="bench-container">
+          {% if bench %}
+            <div class="bg-amber-950/30 border border-amber-700/40 rounded-xl p-3 text-xs text-amber-200">
+              <strong>Sobras / Aguardando (limite de {{ players_per_team }} por time atingido):</strong>
+              {{ bench | map(attribute='name') | join(', ') }}
             </div>
-
-            <div class="flex items-center justify-between sm:justify-start gap-1.5 bg-slate-950/60 sm:bg-transparent px-2.5 py-1.5 sm:p-0 rounded-lg border border-slate-800 sm:border-0">
-              <label class="text-xs text-slate-400">Jog./time:</label>
-              <select name="players_per_team" onchange="this.form.submit()" class="bg-slate-950 border border-slate-700 rounded-lg px-2 py-1 text-xs sm:text-sm">
-                <option value="0" {{ 'selected' if players_per_team == 0 else '' }}>Livre</option>
-                {% for k in [5, 6, 7, 8, 11] %}
-                  <option value="{{ k }}" {{ 'selected' if players_per_team == k else '' }}>{{ k }} jog.</option>
-                {% endfor %}
-              </select>
-            </div>
-          </form>
-
-          <a
-            href="{{ url_for('index', pelada_id=current_pelada.id, num_teams=num_teams, players_per_team=players_per_team, variant=variant + 1) }}"
-            class="w-full sm:w-auto text-center bg-slate-800 hover:bg-slate-700 text-emerald-300 border border-slate-700 font-medium px-3 py-2 sm:py-1.5 rounded-xl sm:rounded-lg text-xs shrink-0"
-          >
-            Nova variação (#{{ variant + 1 }})
-          </a>
-        </div>
-      </div>
-
-      {% if teams %}
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-{{ num_teams }} gap-3.5 sm:gap-4">
-          {% for team in teams %}
-            <div class="bg-slate-950 border border-slate-800 rounded-xl p-4 space-y-3">
-              <div class="flex items-center justify-between border-b border-slate-800 pb-2">
-                <h3 class="font-bold text-emerald-400 text-sm sm:text-base">
-                  {{ team.name }} <span class="text-xs font-normal text-slate-400">({{ team.players|length }})</span>
-                </h3>
-                <span class="text-xs text-slate-400">Média: <strong class="text-white">{{ "%.2f"|format(team.avg) }}</strong></span>
-              </div>
-              <ul class="space-y-2 text-xs sm:text-sm">
-                {% for pl in team.players %}
-                  <li class="flex items-center justify-between gap-2">
-                    <span class="truncate">{{ pl.name }} <span class="text-xs text-slate-500">({{ pl.position }})</span></span>
-                    <span class="font-semibold text-slate-200 shrink-0">{{ "%.2f"|format(pl.overall) }}</span>
-                  </li>
-                {% endfor %}
-              </ul>
-            </div>
-          {% endfor %}
+          {% endif %}
         </div>
 
-        {% if bench %}
-          <div class="bg-amber-950/30 border border-amber-700/40 rounded-xl p-3 text-xs text-amber-200">
-            <strong>Sobras / Aguardando (limite de {{ players_per_team }} por time atingido):</strong>
-            {{ bench | map(attribute='name') | join(', ') }}
-          </div>
-        {% endif %}
-      {% else %}
-        <p class="text-sm text-slate-400">Adicione ao menos {{ num_teams }} jogadores confirmados para sortear.</p>
-      {% endif %}
-
-      {% if whatsapp_text %}
-        <div class="bg-slate-950 border border-slate-800 rounded-xl p-3.5 sm:p-4 space-y-3">
+        <div id="whatsapp-container" class="{{ '' if whatsapp_text else 'hidden' }} bg-slate-950 border border-slate-800 rounded-xl p-3.5 sm:p-4 space-y-3">
           <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
             <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">
               Resumo pronto para WhatsApp
@@ -339,34 +343,45 @@
             class="w-full bg-slate-900 border border-slate-800 rounded-lg p-3 text-xs text-slate-200 font-mono"
           >{{ whatsapp_text }}</textarea>
         </div>
-      {% endif %}
-    </section>
+      </section>
 
-    <!-- Gráficos de Radar estilo PES -->
-    <section class="space-y-4">
-      <h2 class="font-semibold text-base sm:text-lg">Radar de Habilidades (Estilo PES)</h2>
-      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
-        {% for p in players %}
-          <div class="bg-slate-900 border border-slate-800 rounded-xl p-4 space-y-2">
-            <div class="flex items-center justify-between">
-              <div class="min-w-0">
-                <h3 class="font-bold text-sm sm:text-base truncate">{{ p.name }}</h3>
-                <span class="text-xs text-slate-400">{{ p.position }}</span>
+      <!-- Gráficos de Radar estilo PES -->
+      <section class="space-y-4">
+        <h2 class="font-semibold text-base sm:text-lg">Radar de Habilidades (Estilo PES)</h2>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
+          {% for p in players %}
+            <div class="bg-slate-900 border border-slate-800 rounded-xl p-4 space-y-2">
+              <div class="flex items-center justify-between">
+                <div class="min-w-0">
+                  <h3 class="font-bold text-sm sm:text-base truncate">{{ p.name }}</h3>
+                  <span class="text-xs text-slate-400">{{ p.position }}</span>
+                </div>
+                <span class="text-base sm:text-lg font-extrabold text-amber-400 shrink-0">{{ "%.1f"|format(p.overall) }}</span>
               </div>
-              <span class="text-base sm:text-lg font-extrabold text-amber-400 shrink-0">{{ "%.1f"|format(p.overall) }}</span>
+              <div class="h-52 sm:h-56">
+                <canvas id="radar-{{ p.id }}"></canvas>
+              </div>
             </div>
-            <div class="h-52 sm:h-56">
-              <canvas id="radar-{{ p.id }}"></canvas>
-            </div>
-          </div>
-        {% endfor %}
+          {% endfor %}
+        </div>
+      </section>
+    {% else %}
+      <div class="bg-slate-900 border border-slate-800 rounded-xl p-6 text-center space-y-2">
+        <p class="text-sm sm:text-base font-medium text-slate-200">Nenhuma pelada ativa selecionada.</p>
+        <p class="text-xs sm:text-sm text-slate-400">
+          Escolha sua pelada no campo <strong>Pelada ativa</strong> acima ou crie uma nova para começar.
+        </p>
       </div>
-    </section>
+    {% endif %}
   </div>
 
   <script>
     const labels = {{ labels_valencias | tojson }};
     const playersData = {{ players | tojson }};
+    const currentPeladaId = {{ current_pelada.id if current_pelada else 'null' }};
+    const numTeams = {{ num_teams }};
+    const playersPerTeam = {{ players_per_team }};
+    const variant = {{ variant }};
 
     playersData.forEach((p) => {
       const ctx = document.getElementById(`radar-${p.id}`);
@@ -380,10 +395,10 @@
             label: p.name,
             data: [
               p.attrs.ataque,
-              p.attrs.defesa,
               p.attrs.velocidade,
-              p.attrs.forca,
-              p.attrs.resistencia
+              p.attrs.defesa,
+              p.attrs.tecnica,
+              p.attrs.forca
             ],
             fill: true,
             backgroundColor: "rgba(16, 185, 129, 0.25)",
@@ -419,6 +434,98 @@
         }
       });
     });
+
+    async function togglePresence(playerId) {
+      if (!currentPeladaId) return;
+      const btn = document.getElementById(`btn-presence-${playerId}`);
+      if (!btn) return;
+
+      const params = new URLSearchParams({
+        pelada_id: currentPeladaId,
+        num_teams: numTeams,
+        players_per_team: playersPerTeam,
+        variant: variant
+      });
+
+      const formData = new URLSearchParams();
+      formData.append("action", "toggle_active");
+      formData.append("pelada_id", currentPeladaId);
+      formData.append("player_id", playerId);
+
+      const resp = await fetch(`/?${params.toString()}`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/x-www-form-urlencoded",
+          "X-Requested-With": "XMLHttpRequest"
+        },
+        body: formData.toString()
+      });
+
+      if (!resp.ok) return;
+      const data = await resp.json();
+
+      btn.textContent = data.active ? "Confirmado" : "Ausente";
+      btn.className = data.active
+        ? "w-full text-xs px-2.5 py-2 sm:py-1 rounded-lg sm:rounded-full font-medium transition bg-emerald-500/20 text-emerald-300 border border-emerald-500/40"
+        : "w-full text-xs px-2.5 py-2 sm:py-1 rounded-lg sm:rounded-full font-medium transition bg-slate-800 text-slate-400 border border-slate-700";
+
+      const diffEl = document.getElementById("sorteio-diff");
+      if (diffEl) diffEl.textContent = Number(data.diff || 0).toFixed(2);
+
+      const teamsContainer = document.getElementById("teams-container");
+      if (teamsContainer) {
+        if (data.teams && data.teams.length > 0) {
+          const cardsHtml = data.teams.map((team) => {
+            const itemsHtml = team.players.map((pl) => `
+              <li class="flex items-center justify-between gap-2">
+                <span class="truncate">${pl.name} <span class="text-xs text-slate-500">(${pl.position})</span></span>
+                <span class="font-semibold text-slate-200 shrink-0">${Number(pl.overall).toFixed(2)}</span>
+              </li>
+            `).join("");
+            return `
+              <div class="bg-slate-950 border border-slate-800 rounded-xl p-4 space-y-3">
+                <div class="flex items-center justify-between border-b border-slate-800 pb-2">
+                  <h3 class="font-bold text-emerald-400 text-sm sm:text-base">
+                    ${team.name} <span class="text-xs font-normal text-slate-400">(${team.players.length})</span>
+                  </h3>
+                  <span class="text-xs text-slate-400">Média: <strong class="text-white">${Number(team.avg).toFixed(2)}</strong></span>
+                </div>
+                <ul class="space-y-2 text-xs sm:text-sm">${itemsHtml}</ul>
+              </div>
+            `;
+          }).join("");
+          teamsContainer.innerHTML = `<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-${numTeams} gap-3.5 sm:gap-4">${cardsHtml}</div>`;
+        } else {
+          teamsContainer.innerHTML = `<p class="text-sm text-slate-400">Adicione ao menos ${numTeams} jogadores confirmados para sortear.</p>`;
+        }
+      }
+
+      const benchContainer = document.getElementById("bench-container");
+      if (benchContainer) {
+        if (data.bench && data.bench.length > 0) {
+          const names = data.bench.map((p) => p.name).join(", ");
+          benchContainer.innerHTML = `
+            <div class="bg-amber-950/30 border border-amber-700/40 rounded-xl p-3 text-xs text-amber-200">
+              <strong>Sobras / Aguardando (limite de ${playersPerTeam} por time atingido):</strong> ${names}
+            </div>
+          `;
+        } else {
+          benchContainer.innerHTML = "";
+        }
+      }
+
+      const wppContainer = document.getElementById("whatsapp-container");
+      const wppOutput = document.getElementById("whatsapp-output");
+      if (wppContainer && wppOutput) {
+        if (data.whatsapp_text) {
+          wppContainer.classList.remove("hidden");
+          wppOutput.value = data.whatsapp_text;
+        } else {
+          wppContainer.classList.add("hidden");
+          wppOutput.value = "";
+        }
+      }
+    }
 
     function copyWhatsappText() {
       const textarea = document.getElementById("whatsapp-output");
